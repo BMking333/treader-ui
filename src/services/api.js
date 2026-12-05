@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://apib.cexvo.com";
+const API_BASE_URL = "https://cextrad.com";
 
 export const API = API_BASE_URL;
 
