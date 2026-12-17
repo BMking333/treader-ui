@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useT, api } from "./Home";
-import bkashLogo from ".././assets/bkash.png";
-import nagadLogo from ".,/./assets/Nagad.png";
-import rocketLogo from ".././assets/Rocket.png";
+import bkashLogo from "../../assets/bkash.png";
+import nagadLogo from ".,/../assets/Nagad.png";
+import rocketLogo from "../../assets/Rocket.png";
 
 const LOGOS = { bKash: bkashLogo, Nagad: nagadLogo, Rocket: rocketLogo };
 
