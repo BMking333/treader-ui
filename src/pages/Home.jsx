@@ -84,7 +84,7 @@ export const T3 = T;
 
 /* ====================== CONFIG ====================== */
 
-export const API = "https://apib.cexvo.com";
+export const API = "https://tread-m1md.onrender.com";
 
 export const BLUE = "#1f7acb";
 export const GREEN = "#00c087";
