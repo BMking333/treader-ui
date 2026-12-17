@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { api } from "../Home";
+import { api } from "../../services/api";
 
 const NETWORKS = {
   USDT: ["TRC20", "ERC20"], BTC: ["BITCOIN"], USDC: ["ERC20"], ETH: ["ETHEREUM"],
@@ -13,14 +13,14 @@ const EMPTY = {
   min_amount: "100", max_amount: "25000", is_active: true,
 };
 const ERRORS = {
-  unauthorized: "Admin session শেষ। আবার Login করুন।",
-  forbidden: "এই কাজের অনুমতি নেই।",
-  badAmount: "Minimum/Maximum amount সঠিক নয়।",
-  badRate: "Rate শূন্যের বেশি হতে হবে।",
-  badNetwork: "এই Coin-এর Network সঠিক নয়।",
-  paymentNumberRequired: "Account number দিন।",
-  bankNameRequired: "Bank name দিন।",
-  cryptoAddressRequired: "Wallet address দিন।",
+  unauthorized: "Your admin session has expired. Please log in again.",
+  forbidden: "You do not have permission to do this.",
+  badAmount: "Invalid minimum or maximum amount.",
+  badRate: "Rate must be greater than zero.",
+  badNetwork: "Invalid network for this coin.",
+  paymentNumberRequired: "Account number is required.",
+  bankNameRequired: "Bank name is required.",
+  cryptoAddressRequired: "Wallet address is required.",
 };
 const msg = (e) => ERRORS[e?.message] || e?.message || "Something went wrong.";
 
@@ -101,7 +101,7 @@ export default function Admin_PaymentMethod({ go } = {}) {
 
   const saveRate = (e) => {
     e.preventDefault();
-    run(() => api("/admin/rate", { method: "PUT", body: { rate } }), "Rate save হয়েছে।");
+    run(() => api("/admin/rate", { method: "PUT", body: { rate } }), "Exchange rate saved.");
   };
 
   const submit = async (e) => {
@@ -120,7 +120,7 @@ export default function Admin_PaymentMethod({ go } = {}) {
     const ok = await run(
       () => api(editId ? `/admin/payment-methods/${editId}` : "/admin/payment-methods",
         { method: editId ? "PATCH" : "POST", body }),
-      editId ? "Method update হয়েছে।" : "Method তৈরি হয়েছে।"
+      editId ? "Payment method updated." : "Payment method created."
     );
     if (ok) reset();
   };
@@ -154,16 +154,16 @@ export default function Admin_PaymentMethod({ go } = {}) {
         {note && <div className={"apm-alert" + (note.ok ? " ok" : "")}>{note.text}</div>}
 
         <form className="apm-card" onSubmit={saveRate}>
-          <h2>Exchange rate: 1 USDT = {savedRate != null ? Number(savedRate) : "সেট করা নেই"} BDT</h2>
+          <h2>Exchange rate: 1 USDT = {savedRate != null ? Number(savedRate) : "not set"} BDT</h2>
           <div className="apm-grid">
             <input type="number" step="any" min="0.00000001" required value={rate}
-              onChange={(e) => setRate(e.target.value)} placeholder="যেমন 122.50" />
-            <button className="on" disabled={busy}>Rate save করুন</button>
+              onChange={(e) => setRate(e.target.value)} placeholder="e.g. 122.50" />
+            <button className="on" disabled={busy}>Save rate</button>
           </div>
         </form>
 
         <form className="apm-card" onSubmit={submit}>
-          <h2>{editId ? `Edit method #${editId}` : "নতুন method যোগ করুন"}</h2>
+          <h2>{editId ? `Edit method #${editId}` : "Add payment method"}</h2>
           <div className="apm-row" style={{ justifyContent: "flex-start" }}>
             {Object.entries(TYPES).map(([k, v]) => (
               <button type="button" key={k} className={type === k ? "on" : ""} onClick={() => pickType(k)}>{v}</button>
@@ -251,7 +251,7 @@ export default function Admin_PaymentMethod({ go } = {}) {
               <button onClick={() => edit(m)}>Edit</button>
               <button disabled={busy} onClick={() => run(
                 () => api(`/admin/payment-methods/${m.id}`, { method: "PATCH", body: { is_active: !m.is_active } }),
-                "Status বদলানো হয়েছে।"
+                "Status updated."
               )}>{m.is_active ? "Disable" : "Enable"}</button>
             </div>
           ))}
