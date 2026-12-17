@@ -5,10 +5,39 @@ export const API = API_BASE_URL;
 const PRIMARY_KEY = "TOKEN";
 const TOKEN_KEYS = [PRIMARY_KEY, "token", "access_token", "admin_token"];
 
+// "abc" (JSON quote সহ) বা {access_token:"..."} হলেও সঠিক token বের করে
+function cleanToken(raw) {
+  if (!raw) return "";
+  try {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed === "string") return parsed;
+    if (parsed && typeof parsed === "object") {
+      return parsed.access_token || parsed.token || "";
+    }
+  } catch (_) {
+    /* plain string */
+  }
+  return raw;
+}
+
+const looksLikeJwt = (v) => typeof v === "string" && v.split(".").length === 3 && v.length > 30;
+
 export function getToken() {
+  // 1) পরিচিত key
   for (const key of TOKEN_KEYS) {
-    const value = localStorage.getItem(key);
+    const value = cleanToken(localStorage.getItem(key));
     if (value) return value;
+  }
+  // 2) অন্য যেকোনো key (যেমন cx_token, cx_admin_token) যেখানে JWT আছে
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !/token/i.test(key)) continue;
+      const value = cleanToken(localStorage.getItem(key));
+      if (looksLikeJwt(value)) return value;
+    }
+  } catch (_) {
+    /* ignore */
   }
   return "";
 }
@@ -104,7 +133,7 @@ async function api(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      
+      // লগইনের ভুল পাসওয়ার্ডে লগআউট/token মোছার দরকার নেই
       const isAuthCall = path.startsWith("/auth/login");
       if (!isAuthCall) {
         clearToken();
