@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { api } from "../Home";
+import { api } from "../../services/api";
 
 const TYPES = { bkash: "bKash", nagad: "Nagad", rocket: "Rocket", bank: "Bank", crypto: "Crypto" };
 const ERRORS = {
-  alreadyReviewed: "এই request আগেই review করা হয়েছে। Refresh করুন।",
-  rejectionReasonRequired: "Reject করার কারণ লিখুন।",
-  unauthorized: "Admin session শেষ। আবার Login করুন।",
-  forbidden: "এই কাজের অনুমতি নেই।",
+  alreadyReviewed: "This request has already been reviewed. Please refresh.",
+  rejectionReasonRequired: "Please enter a rejection reason.",
+  unauthorized: "Your admin session has expired. Please log in again.",
+  forbidden: "You do not have permission to do this.",
 };
 const msg = (e) => ERRORS[e?.message] || e?.message || "Something went wrong.";
 const fmt = (v) => Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 8 });
@@ -75,8 +75,8 @@ export default function Admin_Deposit({ go } = {}) {
       return;
     }
     if (!window.confirm(action === "approve"
-      ? `#${d.id} approve করে ${fmt(d.credit_amount)} ${d.coin} যোগ করবেন?`
-      : `#${d.id} reject করবেন?`)) return;
+      ? `Approve #${d.id} and credit ${fmt(d.credit_amount)} ${d.coin}?`
+      : `Reject #${d.id}?`)) return;
 
     setBusy(true);
     try {
@@ -133,7 +133,7 @@ export default function Admin_Deposit({ go } = {}) {
         </div>
 
         {loading && <div className="adp-card">Loading...</div>}
-        {!loading && !shown.length && <div className="adp-card">কোনো deposit request নেই।</div>}
+        {!loading && !shown.length && <div className="adp-card">No deposit requests found.</div>}
 
         {!loading && shown.map((d) => {
           const m = methods[d.payment_method_id];
@@ -166,7 +166,7 @@ export default function Admin_Deposit({ go } = {}) {
               {d.status === "pending" && (review?.id === d.id ? (
                 <>
                   <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)}
-                    placeholder={review.action === "reject" ? "Reject করার কারণ (আবশ্যক)" : "Admin note (optional)"} />
+                    placeholder={review.action === "reject" ? "Rejection reason (required)" : "Admin note (optional)"} />
                   <div className="adp-row" style={{ marginTop: 8 }}>
                     <button onClick={() => setReview(null)} disabled={busy}>Cancel</button>
                     <button className={review.action === "approve" ? "yes" : "no"} disabled={busy} onClick={() => submit(d)}>
