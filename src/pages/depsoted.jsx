@@ -77,13 +77,12 @@ const CSS = `
 .dp-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .dp-card .dp-tabs{background:var(--soft);margin:16px 0 0}
 .dp button.dp-ibtn{background:transparent!important;border:0!important;color:var(--text)!important;font-size:22px;width:42px;height:42px;border-radius:12px;cursor:pointer}
-.dp button.dp-tab{min-height:44px;padding:5px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:650;background:transparent!important;color:var(--muted)!important;border:0!important;transition:.2s}
-.dp button.dp-tab small{display:block;margin-top:2px;font-size:10.5px;font-weight:500;opacity:.8}
+.dp button.dp-tab{min-height:44px;padding:5px;border-radius:10px;cursor:pointer;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;font-size:14px;font-weight:650;background:transparent!important;color:var(--muted)!important;border:0!important;transition:.2s}
 .dp button.dp-tab.on{background:var(--blue)!important;color:#fff!important}
 .dp button.dp-opt{display:flex;align-items:center;gap:10px;min-width:0;padding:12px 10px;border-radius:13px;cursor:pointer;text-align:start;background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--line)!important;transition:.2s}
 .dp button.dp-opt.on{background:var(--bluebg)!important;border-color:var(--blue)!important}
 .dp button.dp-main,.dp button.dp-copy{background:var(--blue)!important;color:#fff!important;border:0!important;font-weight:650;cursor:pointer}
-.dp button.dp-main{width:100%;height:52px;border-radius:14px;font-size:15px}
+.dp button.dp-main{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:0!important;margin:0 auto!important;width:100%;height:52px;border-radius:14px;font-size:15px}
 .dp button.dp-main:disabled{opacity:.4;cursor:not-allowed}
 .dp button.dp-copy{padding:9px 13px;border-radius:9px;font-size:13px}
 .dp-logo{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;object-fit:cover}
@@ -93,9 +92,6 @@ const CSS = `
 .dp-lbl{margin:18px 0 8px;font-size:12.5px;color:var(--muted);font-weight:600}
 .dp input.dp-in{width:100%;height:50px;padding:0 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);color:var(--text);font-size:16px;outline:none;transition:.2s}
 .dp input.dp-in:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,94,232,.12)}
-.dp-steps{display:flex;gap:8px;margin-bottom:14px}
-.dp-steps div{flex:1;padding-top:8px;border-top:3px solid var(--line);font-size:11.5px;color:var(--muted);text-align:center}
-.dp-steps div.on{border-color:var(--blue);color:var(--text);font-weight:600}
 .dp-sum{padding:14px;text-align:center;background:var(--soft);border-radius:13px}
 .dp-sum b{display:block;font-size:24px}
 .dp-sum span{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
@@ -281,8 +277,6 @@ export default function Deposit({ W, go }) {
     </>
   );
 
-  const stepNames = [L("dpStep1", "Amount"), L("dpStep2", "Payment"), L("dpStep3", "Verify")];
-
   return (
     <div className="dp">
       <style>{CSS}</style>
@@ -295,17 +289,11 @@ export default function Deposit({ W, go }) {
       <div className="dp-wrap">
         {loading && <div className="dp-center">{t("dpLoading")}</div>}
 
-        {!loading && step < 4 && (
-          <div className="dp-steps">
-            {stepNames.map((n, i) => <div key={i} className={i < step ? "on" : ""}>{n}</div>)}
-          </div>
-        )}
-
         {!loading && step === 1 && (
           <div className="dp-tabs">
-            {[["crypto", "Crypto", "USDT · USDC · ETH · BTC"], ["mobile", "BDT", "bKash · Nagad · Rocket"]].map(([k, label, sub]) => (
+            {[["crypto", "Crypto"], ["mobile", "BDT"]].map(([k, label]) => (
               <button key={k} className={"dp-tab" + (mode === k ? " on" : "")} aria-pressed={mode === k} onClick={() => switchMode(k)}>
-                {label}<small>{sub}</small>
+                {label}
               </button>
             ))}
           </div>
