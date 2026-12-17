@@ -2,20 +2,27 @@ const API_BASE_URL = "https://tread-m1md.onrender.com";
 
 export const API = API_BASE_URL;
 
+const PRIMARY_KEY = "TOKEN";
+const TOKEN_KEYS = [PRIMARY_KEY, "token", "access_token", "admin_token"];
+
 export function getToken() {
-  return localStorage.getItem("TOKEN") || "";
+  for (const key of TOKEN_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value) return value;
+  }
+  return "";
 }
 
 export function setToken(token) {
   if (token) {
-    localStorage.setItem("TOKEN", token);
+    localStorage.setItem(PRIMARY_KEY, token);
   } else {
-    localStorage.removeItem("TOKEN");
+    clearToken();
   }
 }
 
 export function clearToken() {
-  localStorage.removeItem("TOKEN");
+  TOKEN_KEYS.forEach((key) => localStorage.removeItem(key));
 }
 
 let unauthorizedHandler = null;
@@ -97,10 +104,13 @@ async function api(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      clearToken();
-
-      if (unauthorizedHandler) {
-        unauthorizedHandler();
+      
+      const isAuthCall = path.startsWith("/auth/login");
+      if (!isAuthCall) {
+        clearToken();
+        if (unauthorizedHandler) {
+          unauthorizedHandler();
+        }
       }
     }
 
