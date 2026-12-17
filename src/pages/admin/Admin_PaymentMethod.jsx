@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { api } from "../../services/api";
+import { api } from "../Home";
 
 const NETWORKS = {
   USDT: ["TRC20", "ERC20"], BTC: ["BITCOIN"], USDC: ["ERC20"], ETH: ["ETHEREUM"],
@@ -13,6 +13,7 @@ const EMPTY = {
   min_amount: "100", max_amount: "25000", is_active: true,
 };
 const ERRORS = {
+  unauth: "Your admin session has expired. Please log in again.",
   unauthorized: "Your admin session has expired. Please log in again.",
   forbidden: "You do not have permission to do this.",
   badAmount: "Invalid minimum or maximum amount.",
