@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://cextrad.com";
+const API_BASE_URL = "https://tread-m1md.onrender.com";
 
 export const API = API_BASE_URL;
 
