@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useT, api } from "./Home";
+import bkashLogo from "./assets/bkash.png";
+import nagadLogo from "./assets/Nagad.png";
+import rocketLogo from "./assets/Rocket.png";
+
+const LOGOS = { bKash: bkashLogo, Nagad: nagadLogo, Rocket: rocketLogo };
 
 export const NETS = { USDT: ["TRC20", "ERC20"], USDC: ["ERC20"], ETH: ["ERC20"], BTC: ["BTC"] };
 
@@ -86,6 +91,7 @@ const CSS = `
 .dp button.dp-main:disabled{opacity:.4;cursor:not-allowed}
 .dp button.dp-copy{padding:9px 13px;border-radius:9px;font-size:13px}
 .dp-logo{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;object-fit:cover}
+.dp-logo.local{object-fit:contain;background:#fff;padding:3px;border:1px solid var(--line)}
 .dp-opt span{min-width:0}
 .dp-opt span b{display:block;font-size:14px}
 .dp-opt span small{display:block;margin-top:2px;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -113,8 +119,10 @@ const CSS = `
 .dp-sheet a{display:block;padding:16px 2px;border-top:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14px}
 `;
 
-const Logo = ({ label, url }) =>
-  url ? <img className="dp-logo" src={url} alt={label} /> : <span className="dp-logo" style={{ background: COLORS[label] || "#3a4a66" }}>{label.slice(0, 1)}</span>;
+const Logo = ({ label, url: remote }) => {
+  const url = LOGOS[label] || remote;
+  return url ? <img className={"dp-logo" + (LOGOS[label] ? " local" : "")} src={url} alt={label} /> : <span className="dp-logo" style={{ background: COLORS[label] || "#3a4a66" }}>{label.slice(0, 1)}</span>;
+};
 
 export default function Deposit({ W, go }) {
   const t = useT();
