@@ -1,9 +1,43 @@
 import React, { useEffect, useState } from "react";
 import { useT, api } from "./Home";
 import { NETS } from "./depsoted";
+import bkashLogo from "../assets/bkash.png";
+import nagadLogo from "../assets/Nagad.png";
+import rocketLogo from "../assets/Rocket.png";
 
 const WFEE = { USDT: 1, USDC: 1, ETH: 0.003, BTC: 0.0002 };
 const TOAST_MS = 2600;
+
+const MOBILE = { bkash: "bKash", nagad: "Nagad", rocket: "Rocket" };
+const BDT_LIST = ["bkash", "nagad", "rocket", "bank"];
+const LABEL = { bkash: "bKash", nagad: "Nagad", rocket: "Rocket", bank: "Bank" };
+const LOGOS = { bkash: bkashLogo, nagad: nagadLogo, rocket: rocketLogo };
+const ACC_TYPES = ["personal", "agent", "merchant"];
+
+// t(key) na pele ei fallback text dekhabe
+const FALLBACK = {
+  eAddr: "Enter withdrawal address",
+  bAddr: "Invalid address",
+  eAmt: "Enter amount",
+  feeLow: "Amount must be more than the fee",
+  badAmt: "Invalid amount",
+  iB: "Insufficient balance",
+  wdOk: "Withdraw request submitted",
+  eNumber: "Enter a valid account number",
+  eName: "Enter account holder name",
+  eBank: "Enter bank name",
+  rateNotSet: "BDT withdraw is unavailable right now",
+  accountNameRequired: "Enter account holder name",
+  paymentNumberRequired: "Enter a valid account number",
+  bankNameRequired: "Enter bank name",
+  badAccountType: "Invalid account type",
+  badPaymentMethod: "Invalid payment method",
+  badNetwork: "Invalid network",
+  badCoin: "Invalid coin",
+  badAddress: "Invalid address",
+};
+
+const fmt = (v, d = 8) => Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: d });
 
 const CSS = `
 .wd{
@@ -24,6 +58,12 @@ const CSS = `
 .wd-hero b{position:relative;z-index:1;display:block;margin-top:8px;font-size:24px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums;word-break:break-all}
 .wd-hero b em{font-style:normal;font-size:13px;font-weight:600;opacity:.8;margin-inline-start:6px}
 
+.wd-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:12px;background:var(--w-card);border:1px solid var(--w-ln);border-radius:14px}
+.wd .wd-tab{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;
+  min-height:44px;padding:5px!important;border-radius:10px!important;border:0!important;background:transparent!important;color:var(--w-mu)!important;
+  font-size:14px;font-weight:650;transition:.2s}
+.wd .wd-tab.on{background:var(--w-ink)!important;color:var(--w-inkx)!important}
+
 .wd-card{margin-bottom:12px;padding:16px;border-radius:16px;background:var(--w-card);border:1px solid var(--w-ln);box-shadow:var(--w-sh)}
 .wd-card h4{margin:0 0 10px;font-size:12.5px;font-weight:600;color:var(--w-mu);letter-spacing:.3px}
 .wd-card h4:not(:first-child){margin-top:18px}
@@ -35,6 +75,14 @@ const CSS = `
   font-size:13.5px;font-weight:600;line-height:1;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .wd .wd-pill:active{transform:scale(.97)}
 .wd .wd-pill.on{background:var(--w-ink)!important;border-color:var(--w-ink)!important;color:var(--w-inkx)!important}
+
+.wd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wd .wd-opt{display:flex!important;align-items:center!important;gap:10px;min-width:0;padding:11px 10px!important;border-radius:13px!important;text-align:start;
+  background:var(--w-card)!important;color:var(--w-tx)!important;border:1.5px solid var(--w-bd)!important;transition:.15s}
+.wd .wd-opt.on{border-color:var(--w-ink)!important;background:var(--w-soft)!important}
+.wd-opt img,.wd-opt .lg{width:34px;height:34px;border-radius:50%;flex-shrink:0;object-fit:contain;background:#fff;padding:3px;border:1px solid var(--w-ln)}
+.wd-opt .lg{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;background:#3a4a66;padding:0;border:0}
+.wd-opt b{font-size:14px}
 
 .wd-in{display:flex;align-items:center;gap:8px;height:50px;padding:0 8px 0 14px;border-radius:12px;background:var(--w-soft);border:1.5px solid var(--w-bd);transition:border-color .2s,box-shadow .2s}
 .wd-in:focus-within{border-color:var(--w-ink);box-shadow:none}
@@ -48,6 +96,7 @@ const CSS = `
   height:34px;padding:0 14px!important;border-radius:9px!important;border:1px solid var(--w-bd)!important;
   background:var(--w-card)!important;color:var(--w-tx)!important;font-size:12.5px;font-weight:700;line-height:1}
 .wd .wd-in .all:active{background:var(--w-ink)!important;color:var(--w-inkx)!important}
+.wd-note{margin-top:8px;font-size:12px;color:var(--w-mu);line-height:1.5}
 
 .wd-sum{margin-bottom:12px;padding:6px 16px;border-radius:16px;background:var(--w-card);border:1px solid var(--w-ln);box-shadow:var(--w-sh)}
 .wd-sum .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;font-size:13px;border-bottom:1px dashed var(--w-bd)}
@@ -94,22 +143,75 @@ function Pills({ list, v, set }) {
 
 export default function Withdraw({ W, go }) {
   const t = useT();
-  const [coin, setCoin] = useState("USDT"), [net, setNet] = useState("TRC20"), [addr, setAddr] = useState(""), [amt, setAmt] = useState(""), [busy, setBusy] = useState(false);
-  const [rules, setRules] = useState({});
+  const L = (key, fb) => {
+    const s = t(key);
+    return s && s !== key ? s : fb;
+  };
+  const txt = (k) => L(k, FALLBACK[k] || k);
+
+  const [mode, setMode] = useState("crypto"); // crypto | bdt
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ k: "", ok: false, n: 0 });
-  const nl = NETS[coin], nn = nl.includes(net) ? net : nl[0];
-  const pickCoin = (c) => { setCoin(c); setNet(NETS[c][0]); };
-  const held = W.w[coin] || 0;
-  const rule = rules[coin];
-  const fee = rule ? parseFloat(rule.fee) : (WFEE[coin] || 0);
-  const min = rule ? parseFloat(rule.min) : 0;
+
+  // backend rules
+  const [rules, setRules] = useState({ crypto: {}, local: null });
+
+  // crypto
+  const [coin, setCoin] = useState("USDT");
+  const [net, setNet] = useState("TRC20");
+  const [addr, setAddr] = useState("");
+
+  // bdt
+  const [bm, setBm] = useState("bkash");
+  const [accNo, setAccNo] = useState("");
+  const [accName, setAccName] = useState("");
+  const [accType, setAccType] = useState("personal");
+  const [bankName, setBankName] = useState("");
+  const [branch, setBranch] = useState("");
+  const [routing, setRouting] = useState("");
+
+  const [amt, setAmt] = useState("");
+
+  const isBdt = mode === "bdt";
+  const isBank = bm === "bank";
+
+  // ---------- coins / networks (backend rules, fallback NETS) ----------
+  const cr = rules.crypto || {};
+  const coins = Object.keys(cr).length ? Object.keys(cr) : Object.keys(NETS);
+  const netsOf = (c) => (cr[c]?.networks?.length ? cr[c].networks : NETS[c] || []);
+  const nl = netsOf(coin);
+  const nn = nl.includes(net) ? net : nl[0];
+
+  const pickCoin = (c) => { setCoin(c); setNet(netsOf(c)[0]); };
+
+  // ---------- amounts ----------
+  const local = rules.local;
+  const activeCoin = isBdt ? "USDT" : coin;
+  const held = W.w[activeCoin] || 0;
   const a = parseFloat(amt) || 0;
+
+  let fee, min;
+  if (isBdt) {
+    fee = local ? parseFloat(local.fee) : 0.5;
+    min = local ? parseFloat(local.min) : 5;
+  } else {
+    fee = cr[coin] ? parseFloat(cr[coin].fee) : WFEE[coin] || 0;
+    min = cr[coin] ? parseFloat(cr[coin].min) : 0;
+  }
+  const rate = local ? parseFloat(local.rate) : 0;
+  const netAmt = Math.max(0, a - fee);
+  const bdtOut = Math.floor(netAmt * rate * 100) / 100;
 
   const flash = (k, ok = false) => setMsg({ k, ok, n: Date.now() });
 
   useEffect(() => {
     let alive = true;
-    api("/withdraw/rules").then((r) => { if (alive && r) setRules(r); }).catch(() => {});
+    api("/withdraw/methods")
+      .then((r) => { if (alive && r) setRules({ crypto: r.crypto || {}, local: r.local || null }); })
+      .catch(() => {
+        // purano endpoint fallback
+        api("/withdraw/rules").then((r) => { if (alive && r) setRules({ crypto: r, local: null }); }).catch(() => {});
+      });
     return () => { alive = false; };
   }, []);
 
@@ -119,24 +221,69 @@ export default function Withdraw({ W, go }) {
     return () => clearTimeout(id);
   }, [msg.n, msg.k]);
 
+  const switchMode = (m) => {
+    if (m === mode) return;
+    setMode(m);
+    setAmt("");
+  };
+
   const submit = async () => {
     if (busy) return;
     if (W.guest) return W.needLogin();
-    const ad = addr.trim();
-    if (!ad) return flash("eAddr");
-    if (!/^[A-Za-z0-9]{20,100}$/.test(ad)) return flash("bAddr");
+
+    let body;
+
+    if (!isBdt) {
+      const ad = addr.trim();
+      if (!ad) return flash("eAddr");
+      if (!/^[A-Za-z0-9]{20,100}$/.test(ad)) return flash("bAddr");
+      body = { method_type: "crypto", coin, network: nn, address: ad, amount: a };
+    } else {
+      if (!local) return flash("rateNotSet");
+      const no = accNo.trim();
+      if (isBank) {
+        if (!bankName.trim()) return flash("eBank");
+        if (!/^\d{5,30}$/.test(no)) return flash("eNumber");
+      } else if (!/^01\d{9}$/.test(no)) {
+        return flash("eNumber");
+      }
+      if (!accName.trim()) return flash("eName");
+      body = {
+        method_type: bm,
+        coin: "USDT",
+        amount: a,
+        account_number: no,
+        account_name: accName.trim(),
+        account_type: isBank ? null : accType,
+        bank_name: isBank ? bankName.trim() : null,
+        branch: isBank ? branch.trim() || null : null,
+        routing_number: isBank ? routing.trim() || null : null,
+      };
+    }
+
     if (!(a > 0)) return flash("eAmt");
     if (a <= fee) return flash("feeLow");
     if (a < min) return flash("badAmt");
     if (a > held) return flash("iB");
+
     setBusy(true);
     try {
-      await api("/withdraw", { method: "POST", body: { coin, net: nn, address: ad, amount: a } });
+      await api("/withdraw", { method: "POST", body });
       await W.reload();
-      setAmt(""); setAddr(""); flash("wdOk", true);
-    } catch (e) { flash(e.message, false); }
+      setAmt(""); setAddr(""); setAccNo(""); setAccName("");
+      setBankName(""); setBranch(""); setRouting("");
+      flash("wdOk", true);
+    } catch (e) {
+      flash(e.message, false);
+    }
     setBusy(false);
   };
+
+  const input = (value, set, placeholder, props = {}) => (
+    <div className="wd-in">
+      <input value={value} onChange={(e) => set(e.target.value)} placeholder={placeholder} autoComplete="off" {...props} />
+    </div>
+  );
 
   return (
     <>
@@ -146,39 +293,97 @@ export default function Withdraw({ W, go }) {
       <div className="wd">
         <div className="wd-hero">
           <small>{t("avail")}</small>
-          <b>{held.toFixed(8)}<em>{coin}</em></b>
+          <b>{held.toFixed(8)}<em>{activeCoin}</em></b>
+        </div>
+
+        <div className="wd-tabs">
+          {[["crypto", "Crypto"], ["bdt", "BDT"]].map(([k, label]) => (
+            <button key={k} type="button" className={"wd-tab" + (mode === k ? " on" : "")} aria-pressed={mode === k} onClick={() => switchMode(k)}>
+              {label}
+            </button>
+          ))}
         </div>
 
         <div className="wd-card">
-          <h4>{t("coin")}</h4>
-          <Pills list={Object.keys(NETS)} v={coin} set={pickCoin} />
-          <h4>{t("net")}</h4>
-          <Pills list={nl} v={nn} set={setNet} />
-          <h4>{t("addr")}</h4>
-          <div className="wd-in">
-            <input value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t("addr")} autoComplete="off" />
-          </div>
-          <h4>{t("amount")}</h4>
+          {!isBdt && (
+            <>
+              <h4>{t("coin")}</h4>
+              <Pills list={coins} v={coin} set={pickCoin} />
+              <h4>{t("net")}</h4>
+              <Pills list={nl} v={nn} set={setNet} />
+              <h4>{t("addr")}</h4>
+              {input(addr, setAddr, t("addr"))}
+            </>
+          )}
+
+          {isBdt && (
+            <>
+              <h4>{L("wdMethod", "Withdraw method")}</h4>
+              <div className="wd-grid">
+                {BDT_LIST.map((k) => (
+                  <button key={k} type="button" className={"wd-opt" + (bm === k ? " on" : "")} onClick={() => setBm(k)}>
+                    {LOGOS[k] ? <img src={LOGOS[k]} alt={LABEL[k]} /> : <span className="lg">{LABEL[k].slice(0, 1)}</span>}
+                    <b>{LABEL[k]}</b>
+                  </button>
+                ))}
+              </div>
+
+              {isBank && (
+                <>
+                  <h4>{L("wdBankName", "Bank name")}</h4>
+                  {input(bankName, setBankName, L("wdBankName", "Bank name"))}
+                  <h4>{L("wdBranch", "Branch (optional)")}</h4>
+                  {input(branch, setBranch, L("wdBranch", "Branch (optional)"))}
+                  <h4>{L("wdRouting", "Routing number (optional)")}</h4>
+                  {input(routing, setRouting, L("wdRouting", "Routing number (optional)"), { inputMode: "numeric" })}
+                </>
+              )}
+
+              <h4>{isBank ? L("wdAccNo", "Account number") : `${LABEL[bm]} ${L("dpNumber", "number")}`}</h4>
+              {input(accNo, setAccNo, isBank ? L("wdAccNo", "Account number") : "01XXXXXXXXX", { inputMode: "numeric" })}
+
+              <h4>{L("wdAccName", "Account holder name")}</h4>
+              {input(accName, setAccName, L("wdAccName", "Account holder name"))}
+
+              {!isBank && (
+                <>
+                  <h4>{L("wdAccType", "Account type")}</h4>
+                  <Pills list={ACC_TYPES} v={accType} set={setAccType} />
+                </>
+              )}
+            </>
+          )}
+
+          <h4>{isBdt ? `${t("amount")} (USDT)` : t("amount")}</h4>
           <div className="wd-in">
             <input value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={t("amount")} inputMode="decimal" />
-            <b>{coin}</b>
+            <b>{activeCoin}</b>
             <button type="button" className="all" onClick={() => setAmt(String(held))}>{t("all")}</button>
           </div>
+          {min > 0 && <div className="wd-note">{L("wdMin", "Minimum")}: {fmt(min)} {activeCoin}</div>}
+          {isBdt && !local && <div className="wd-note">{txt("rateNotSet")}</div>}
         </div>
 
         <div className="wd-sum">
-          <div className="r"><span>{t("avail")}</span><b>{held.toFixed(8)} {coin}</b></div>
-          <div className="r"><span>{t("fee")}</span><b>{fee} {coin}</b></div>
-          <div className="r rv"><span>{t("recv")}</span><b>{Math.max(0, a - fee).toFixed(8)} {coin}</b></div>
+          <div className="r"><span>{t("avail")}</span><b>{held.toFixed(8)} {activeCoin}</b></div>
+          <div className="r"><span>{t("fee")}</span><b>{fee} {activeCoin}</b></div>
+          {isBdt && local && (
+            <div className="r"><span>{L("wdRate", "Rate")}</span><b>1 USDT = {fmt(rate, 2)} BDT</b></div>
+          )}
+          {isBdt ? (
+            <div className="r rv"><span>{t("recv")}</span><b>{fmt(bdtOut, 2)} BDT</b></div>
+          ) : (
+            <div className="r rv"><span>{t("recv")}</span><b>{netAmt.toFixed(8)} {coin}</b></div>
+          )}
         </div>
 
-        <button type="button" className="wd-go" disabled={busy} onClick={submit}>{t("submit")}</button>
+        <button type="button" className="wd-go" disabled={busy || (isBdt && !local)} onClick={submit}>{t("submit")}</button>
 
         {msg.k && (
           <div className="wd-tov" key={msg.n} onClick={() => setMsg((m) => ({ ...m, k: "" }))}>
             <div className={"wd-toast " + (msg.ok ? "ok" : "bad")} role="alert" onClick={(e) => e.stopPropagation()}>
               <i>{msg.ok ? "✓" : "!"}</i>
-              <p>{t(msg.k)}</p>
+              <p>{txt(msg.k)}</p>
               <em />
             </div>
           </div>
