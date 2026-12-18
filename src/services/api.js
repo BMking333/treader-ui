@@ -1,11 +1,12 @@
 const API_BASE_URL = "https://tread-m1md.onrender.com";
 
+// const API_BASE_URL = "https://apib.cexvo.com";
+
 export const API = API_BASE_URL;
 
 const PRIMARY_KEY = "TOKEN";
 const TOKEN_KEYS = [PRIMARY_KEY, "token", "access_token", "admin_token"];
 
-// "abc" (JSON quote সহ) বা {access_token:"..."} হলেও সঠিক token বের করে
 function cleanToken(raw) {
   if (!raw) return "";
   try {
@@ -14,21 +15,18 @@ function cleanToken(raw) {
     if (parsed && typeof parsed === "object") {
       return parsed.access_token || parsed.token || "";
     }
-  } catch (_) {
-    /* plain string */
-  }
+  } catch {}
   return raw;
 }
 
-const looksLikeJwt = (v) => typeof v === "string" && v.split(".").length === 3 && v.length > 30;
+const looksLikeJwt = (v) =>
+  typeof v === "string" && v.split(".").length === 3 && v.length > 30;
 
 export function getToken() {
-  // 1) পরিচিত key
   for (const key of TOKEN_KEYS) {
     const value = cleanToken(localStorage.getItem(key));
     if (value) return value;
   }
-  // 2) অন্য যেকোনো key (যেমন cx_token, cx_admin_token) যেখানে JWT আছে
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -36,9 +34,7 @@ export function getToken() {
       const value = cleanToken(localStorage.getItem(key));
       if (looksLikeJwt(value)) return value;
     }
-  } catch (_) {
-    /* ignore */
-  }
+  } catch {}
   return "";
 }
 
@@ -57,17 +53,20 @@ export function clearToken() {
 let unauthorizedHandler = null;
 
 export function setOn401(callback) {
-  unauthorizedHandler =
-    typeof callback === "function" ? callback : null;
+  unauthorizedHandler = typeof callback === "function" ? callback : null;
 }
 
+const PUBLIC_AUTH_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/verify-email",
+  "/auth/forgot",
+  "/auth/reset",
+  "/auth/resend-confirm",
+];
+
 async function api(path, options = {}) {
-  const {
-    method = "GET",
-    body,
-    headers = {},
-    ...rest
-  } = options;
+  const { method = "GET", body, headers = {}, ...rest } = options;
 
   const token = getToken();
 
@@ -109,9 +108,9 @@ async function api(path, options = {}) {
       `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`,
       config
     );
-  } catch (error) {
+  } catch {
     throw new Error(
-      "Unable to connect to the server. Please check your internet connection or the backend server."
+      "Unable to connect to the server. Please check your internet connection or try again later."
     );
   }
 
@@ -133,9 +132,10 @@ async function api(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      // লগইনের ভুল পাসওয়ার্ডে লগআউট/token মোছার দরকার নেই
-      const isAuthCall = path.startsWith("/auth/login");
-      if (!isAuthCall) {
+      const isPublicAuthCall = PUBLIC_AUTH_PATHS.some((p) =>
+        path.startsWith(p)
+      );
+      if (!isPublicAuthCall) {
         clearToken();
         if (unauthorizedHandler) {
           unauthorizedHandler();
@@ -170,7 +170,6 @@ export default api;
 
 export { api };
 
-// Convenience methods
 export const apiGet = (path, options = {}) =>
   api(path, { ...options, method: "GET" });
 
@@ -185,3 +184,5 @@ export const apiPatch = (path, body, options = {}) =>
 
 export const apiDelete = (path, options = {}) =>
   api(path, { ...options, method: "DELETE" });
+
+export const verifyEmail = (token) => apiPost("/auth/verify-email", { token });
