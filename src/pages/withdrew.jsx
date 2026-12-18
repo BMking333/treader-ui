@@ -7,12 +7,11 @@ import rocketLogo from "../assets/Rocket.png";
 
 const WFEE = { USDT: 1, USDC: 1, ETH: 0.003, BTC: 0.0002 };
 const TOAST_MS = 2600;
+const BDT_MIN = 50; // BDT withdraw minimum (USDT) - backend theke na ashle fallback
 
-const MOBILE = { bkash: "bKash", nagad: "Nagad", rocket: "Rocket" };
 const BDT_LIST = ["bkash", "nagad", "rocket", "bank"];
 const LABEL = { bkash: "bKash", nagad: "Nagad", rocket: "Rocket", bank: "Bank" };
 const LOGOS = { bkash: bkashLogo, nagad: nagadLogo, rocket: rocketLogo };
-const ACC_TYPES = ["personal", "agent", "merchant"];
 
 // t(key) na pele ei fallback text dekhabe
 const FALLBACK = {
@@ -21,16 +20,14 @@ const FALLBACK = {
   eAmt: "Enter amount",
   feeLow: "Amount must be more than the fee",
   badAmt: "Invalid amount",
+  minAmt: "Amount is below the minimum",
   iB: "Insufficient balance",
   wdOk: "Withdraw request submitted",
   eNumber: "Enter a valid account number",
-  eName: "Enter account holder name",
   eBank: "Enter bank name",
   rateNotSet: "BDT withdraw is unavailable right now",
-  accountNameRequired: "Enter account holder name",
   paymentNumberRequired: "Enter a valid account number",
   bankNameRequired: "Enter bank name",
-  badAccountType: "Invalid account type",
   badPaymentMethod: "Invalid payment method",
   badNetwork: "Invalid network",
   badCoin: "Invalid coin",
@@ -161,11 +158,9 @@ export default function Withdraw({ W, go }) {
   const [net, setNet] = useState("TRC20");
   const [addr, setAddr] = useState("");
 
-  // bdt
+  // bdt (account type sob somoy "personal", holder name nei)
   const [bm, setBm] = useState("bkash");
   const [accNo, setAccNo] = useState("");
-  const [accName, setAccName] = useState("");
-  const [accType, setAccType] = useState("personal");
   const [bankName, setBankName] = useState("");
   const [branch, setBranch] = useState("");
   const [routing, setRouting] = useState("");
@@ -193,7 +188,7 @@ export default function Withdraw({ W, go }) {
   let fee, min;
   if (isBdt) {
     fee = local ? parseFloat(local.fee) : 0.5;
-    min = local ? parseFloat(local.min) : 5;
+    min = local ? parseFloat(local.min) : BDT_MIN;
   } else {
     fee = cr[coin] ? parseFloat(cr[coin].fee) : WFEE[coin] || 0;
     min = cr[coin] ? parseFloat(cr[coin].min) : 0;
@@ -247,14 +242,13 @@ export default function Withdraw({ W, go }) {
       } else if (!/^01\d{9}$/.test(no)) {
         return flash("eNumber");
       }
-      if (!accName.trim()) return flash("eName");
       body = {
         method_type: bm,
         coin: "USDT",
         amount: a,
         account_number: no,
-        account_name: accName.trim(),
-        account_type: isBank ? null : accType,
+        account_name: null,
+        account_type: isBank ? null : "personal",
         bank_name: isBank ? bankName.trim() : null,
         branch: isBank ? branch.trim() || null : null,
         routing_number: isBank ? routing.trim() || null : null,
@@ -263,14 +257,14 @@ export default function Withdraw({ W, go }) {
 
     if (!(a > 0)) return flash("eAmt");
     if (a <= fee) return flash("feeLow");
-    if (a < min) return flash("badAmt");
+    if (a < min) return flash("minAmt");
     if (a > held) return flash("iB");
 
     setBusy(true);
     try {
       await api("/withdraw", { method: "POST", body });
       await W.reload();
-      setAmt(""); setAddr(""); setAccNo(""); setAccName("");
+      setAmt(""); setAddr(""); setAccNo("");
       setBankName(""); setBranch(""); setRouting("");
       flash("wdOk", true);
     } catch (e) {
@@ -341,16 +335,6 @@ export default function Withdraw({ W, go }) {
 
               <h4>{isBank ? L("wdAccNo", "Account number") : `${LABEL[bm]} ${L("dpNumber", "number")}`}</h4>
               {input(accNo, setAccNo, isBank ? L("wdAccNo", "Account number") : "01XXXXXXXXX", { inputMode: "numeric" })}
-
-              <h4>{L("wdAccName", "Account holder name")}</h4>
-              {input(accName, setAccName, L("wdAccName", "Account holder name"))}
-
-              {!isBank && (
-                <>
-                  <h4>{L("wdAccType", "Account type")}</h4>
-                  <Pills list={ACC_TYPES} v={accType} set={setAccType} />
-                </>
-              )}
             </>
           )}
 
