@@ -1,36 +1,10 @@
 import React, { useEffect } from "react";
 import { Ic, ICON } from "../Home";
 
-/* =========================================================
-   src/pages/admin/Admin_sidbar.jsx
-   Shared admin sidebar (light theme)
-   - Desktop: always visible (fixed left, 268px)
-   - Mobile / tablet (<= 960px): hidden drawer, opened with the
-     3-dot button (<SidebarMenuButton />), closes on overlay tap,
-     X button, Escape, or after choosing a page.
-
-   Usage (any admin page):
-     const [sideOpen, setSideOpen] = useState(false);
-
-     <AdminSidebar
-       current="admin"
-       open={sideOpen}
-       onClose={() => setSideOpen(false)}
-       onNavigate={(key) => go(key)}
-       me={me}
-       logout={logout}
-       badges={{ adminDeposits: 3, adminWithdrawals: 1 }}
-     />
-     <div className="as-content"> ...page... </div>
-     <SidebarMenuButton open={sideOpen} onToggle={() => setSideOpen(v => !v)} />
-
-   Keep the page content inside an element with class "as-content"
-   (or add margin-left: 268px on desktop yourself).
-   ========================================================= */
-
 export const SIDEBAR_WIDTH = 268;
 
-/* group = section title in the sidebar */
+/* group = section title in the sidebar
+   key must match the keys in ADMIN_PATH / ADMIN_VIEWS inside App.jsx */
 export const ADMIN_LINKS = [
   { key: "admin", label: "Dashboard", icon: ICON.trade, group: "Overview" },
 
@@ -39,6 +13,7 @@ export const ADMIN_LINKS = [
 
   { key: "adminDeposits", label: "Deposits", icon: ICON.doc, group: "Finance" },
   { key: "adminWithdrawals", label: "Withdrawals", icon: ICON.card, group: "Finance" },
+  { key: "adminLoans", label: "Loans", icon: ICON.doc, group: "Finance" },
   { key: "adminPaymentMethods", label: "Payment Methods", icon: ICON.card, group: "Finance" },
 
   { key: "adminOptions", label: "Options", icon: ICON.eye, group: "Trading" },
