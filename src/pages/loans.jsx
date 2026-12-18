@@ -3,7 +3,7 @@ import { useT, api } from "./Home";
 import { TopBar, Picker, useToast, SUB_CSS, num, goBack } from "./subpage";
 
 /* =====================================================================
-   src/pages/loans.jsx — Boost Loan (Loan Orders / Loan Products / Apply for Loan)   URL: /loans
+   src/pages/loans.jsx — Boost Loan (Loan Products / Loan Records / Apply for Loan)   URL: /loans
    Props: W (wallet), go
    ===================================================================== */
 
@@ -15,14 +15,14 @@ const CANCEL_PATH = "/loans/cancel"; /* POST {id} */
 
 /* API না থাকলে/ফাঁকা এলে ডিফল্ট প্রোডাক্ট */
 const DEFAULT_PRODUCTS = [
-  { id: 1, name: "Nexo crypto lending institution", inst: "Banco Santander branches", min: 6000, max: 10000, rate: 1, days: 15 },
-  { id: 2, name: "Nexo crypto lending institution", inst: "Banco Santander branches", min: 20000, max: 50000, rate: 0.5, days: 30 },
-  { id: 3, name: "Nexo crypto lending institution", inst: "Banco Santander branches", min: 50000, max: 500000, rate: 0.45, days: 30 },
+  { id: 1, name: "Cexvo", inst: "Banco Santander branches", min: 6000, max: 10000, rate: 1, days: 15 },
+  { id: 2, name: "Cexvo", inst: "Banco Santander branches", min: 20000, max: 50000, rate: 0.5, days: 30 },
+  { id: 3, name: "Cexvo", inst: "Banco Santander branches", min: 50000, max: 500000, rate: 0.45, days: 30 },
 ];
 
 const normProduct = (x, i) => ({
   id: x.id ?? i + 1,
-  name: x.name || x.title || "Nexo crypto lending institution",
+  name: x.name || x.title || "Cexvo",
   inst: x.institution || x.bank || x.lender || "Banco Santander branches",
   min: num(x.min_amount ?? x.min),
   max: num(x.max_amount ?? x.max),
@@ -38,7 +38,7 @@ const normOrder = (x) => {
   const status = String(x.status || "applying").toLowerCase();
   return {
     id: x.id,
-    name: x.name || x.title || "Nexo crypto lending institution",
+    name: x.name || x.title || "Cexvo",
     no: x.order_no || x.order_number || x.no || x.id,
     amount,
     interest,
@@ -172,7 +172,7 @@ export default function Loans({ W, go }) {
     return v && v !== k ? v : fb;
   };
 
-  const [tab, setTab] = useState("orders"); /* orders | products */
+  const [tab, setTab] = useState("products"); /* products | orders */
   const [filter, setFilter] = useState("all");
   const [pk, setPk] = useState(false);
   const [products, setProducts] = useState(DEFAULT_PRODUCTS);
@@ -318,7 +318,7 @@ export default function Loans({ W, go }) {
     );
   }
 
-  /* ===================== Orders / Products ===================== */
+  /* ===================== Products / Records ===================== */
   const shown = orders.filter((o) => filter === "all" || o.status === filter);
   const fLabel = (FILTERS.find((f) => f.value === filter) || FILTERS[0]).label;
 
@@ -328,8 +328,8 @@ export default function Loans({ W, go }) {
       <TopBar title={tt("boostLoan", "Boost Loan")} onBack={() => goBack(go, "home")} />
 
       <div className="cx-ln-tabs">
-        <button type="button" className={tab === "orders" ? "on" : ""} onClick={() => setTab("orders")}>{tt("loanOrders", "Loan Orders")}</button>
         <button type="button" className={tab === "products" ? "on" : ""} onClick={() => setTab("products")}>{tt("loanProducts", "Loan Products")}</button>
+        <button type="button" className={tab === "orders" ? "on" : ""} onClick={() => setTab("orders")}>{tt("loanOrders", "Loan Records")}</button>
       </div>
 
       <div className="cx-ln-body">
