@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { verifyEmail, apiPost } from "../services/api";
-
-const COOLDOWN = 60;
-const mailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+import { verifyEmail } from "../services/api";
 
 const CONTENT = {
   ok: {
@@ -20,12 +17,14 @@ const CONTENT = {
   expired: {
     tone: "warn",
     title: "Link expired",
-    text: "This confirmation link has expired or was replaced by a newer one. Enter your email to receive a new link.",
+    text: "This confirmation link has expired or was replaced by a newer one. Please log in to request a new link.",
+    cta: "Go to login",
   },
   invalid: {
     tone: "bad",
     title: "Invalid link",
-    text: "This confirmation link is not valid. Enter your email to receive a new link.",
+    text: "This confirmation link is not valid.",
+    cta: "Go to login",
   },
   network: {
     tone: "bad",
@@ -76,11 +75,6 @@ function Icon({ tone }) {
 
 export default function VerifyEmail() {
   const [status, setStatus] = useState("loading");
-  const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [formError, setFormError] = useState("");
-  const [cool, setCool] = useState(0);
   const started = useRef(false);
 
   useEffect(() => {
@@ -102,37 +96,7 @@ export default function VerifyEmail() {
       .catch((err) => setStatus(err && err.status ? "invalid" : "network"));
   }, []);
 
-  useEffect(() => {
-    if (cool <= 0) return undefined;
-    const id = setTimeout(() => setCool((c) => c - 1), 1000);
-    return () => clearTimeout(id);
-  }, [cool]);
-
-  const resend = async () => {
-    if (busy || cool > 0) return;
-    const mail = email.trim().toLowerCase();
-
-    if (!mailOk(mail)) {
-      setFormError("Enter a valid email address.");
-      return;
-    }
-
-    setFormError("");
-    setBusy(true);
-
-    try {
-      await apiPost("/auth/resend-confirm", { email: mail });
-      setSent(true);
-      setCool(COOLDOWN);
-    } catch (e) {
-      setFormError((e && e.message) || "Something went wrong. Please try again.");
-    }
-
-    setBusy(false);
-  };
-
   const c = CONTENT[status];
-  const canResend = status === "expired" || status === "invalid";
 
   return (
     <div className="vf">
@@ -173,48 +137,7 @@ export default function VerifyEmail() {
               </button>
             )}
 
-            {canResend && !sent && (
-              <div className="vf-form">
-                <input
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && resend()}
-                  className={formError ? "err" : ""}
-                />
-                {formError && <div className="vf-er">{formError}</div>}
-                <button
-                  type="button"
-                  className="vf-btn"
-                  onClick={resend}
-                  disabled={busy}
-                >
-                  {busy ? "Sending..." : "Send new link"}
-                </button>
-              </div>
-            )}
-
-            {canResend && sent && (
-              <div className="vf-sent">
-                <p>
-                  If this email is registered and not yet verified, a new link has been sent
-                  to <b>{email.trim().toLowerCase()}</b>. Check your spam folder too.
-                </p>
-                <button
-                  type="button"
-                  className="vf-link"
-                  onClick={resend}
-                  disabled={busy || cool > 0}
-                >
-                  {cool > 0 ? `Resend in ${cool}s` : "Resend email"}
-                </button>
-              </div>
-            )}
-
-            {(status === "expired" || status === "invalid" || status === "network") && (
+            {status !== "ok" && status !== "already" && (
               <a className="vf-link" href="/">
                 Back to home
               </a>
@@ -232,7 +155,7 @@ const CSS = `
 .vf, .vf * { box-sizing: border-box; }
 .vf {
   --bg: #f1f5f9; --card: #ffffff; --line: #e2e8f0; --text: #0f172a;
-  --muted: #64748b; --field: #f8fafc; --ok: #0fa968; --info: #2f8cff;
+  --muted: #64748b; --ok: #0fa968; --info: #2f8cff;
   --warn: #d89a1f; --bad: #e0415f;
   min-height: 100vh; width: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -243,7 +166,7 @@ const CSS = `
 @media (prefers-color-scheme: dark) {
   .vf {
     --bg: #070d1a; --card: #121c30; --line: #22314b; --text: #f1f5fb;
-    --muted: #8fa0ba; --field: #0b1424;
+    --muted: #8fa0ba;
   }
 }
 .vf-card {
@@ -280,25 +203,11 @@ const CSS = `
   font: inherit; font-size: 16px; font-weight: 700; text-decoration: none;
   box-shadow: 0 10px 22px rgba(40,125,225,.28);
 }
-.vf-btn:disabled { opacity: .6; cursor: not-allowed; }
 .vf-btn:active { transform: scale(.98); }
-.vf-form { margin-top: 4px; text-align: left; }
-.vf-form input {
-  width: 100%; height: 52px; margin-bottom: 10px; padding: 0 14px;
-  border: 1px solid var(--line); border-radius: 14px; outline: none;
-  background: var(--field); color: var(--text); font: inherit; font-size: 15px;
-}
-.vf-form input:focus { border-color: #2a7de1; }
-.vf-form input.err { border-color: var(--bad); }
-.vf-er { margin: -4px 0 10px 2px; font-size: 12.5px; color: var(--bad); }
-.vf-sent p { margin-bottom: 8px; font-size: 14px; }
-.vf-sent b { color: var(--text); overflow-wrap: anywhere; }
 .vf-link {
   display: inline-block; margin-top: 14px; padding: 6px 10px;
-  border: 0; background: none; cursor: pointer;
-  color: #2a7de1; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none;
+  color: #2a7de1; font-size: 14px; font-weight: 600; text-decoration: none;
 }
-.vf-link:disabled { color: var(--muted); cursor: not-allowed; }
 .vf-foot { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .vf-spin { animation: none; } }
 `;
