@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useT, api } from "./Home";
-import { NETS } from "./depsoted";
 import bkashLogo from "../assets/bkash.png";
 import nagadLogo from "../assets/Nagad.png";
 import rocketLogo from "../assets/Rocket.png";
 
-const WFEE = { USDT: 1, USDC: 1, ETH: 0.003, BTC: 0.0002 };
+// Crypto withdraw: shudhu USDT ar BTC
+const ALLOWED_COINS = ["USDT", "BTC"];
+const NETS_FB = { USDT: ["TRC20", "ERC20"], BTC: ["BITCOIN"] }; // backend na ashle fallback
+const WFEE = { USDT: 1, BTC: 0.0002 };
+
 const TOAST_MS = 2600;
 const BDT_MIN = 50; // BDT withdraw minimum (USDT) - backend theke na ashle fallback
 
@@ -170,10 +173,11 @@ export default function Withdraw({ W, go }) {
   const isBdt = mode === "bdt";
   const isBank = bm === "bank";
 
-  // ---------- coins / networks (backend rules, fallback NETS) ----------
+  // ---------- coins / networks (shudhu USDT + BTC) ----------
   const cr = rules.crypto || {};
-  const coins = Object.keys(cr).length ? Object.keys(cr) : Object.keys(NETS);
-  const netsOf = (c) => (cr[c]?.networks?.length ? cr[c].networks : NETS[c] || []);
+  const fromServer = ALLOWED_COINS.filter((c) => cr[c]);
+  const coins = fromServer.length ? fromServer : ALLOWED_COINS;
+  const netsOf = (c) => (cr[c]?.networks?.length ? cr[c].networks : NETS_FB[c] || []);
   const nl = netsOf(coin);
   const nn = nl.includes(net) ? net : nl[0];
 
