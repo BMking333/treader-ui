@@ -14,6 +14,7 @@ import {
 } from "./lib/tracking";
 import Dashboard from "./pages/Dashboard";
 import { Login, Register } from "./pages/Register_Login";
+import VerifyEmail from "./pages/VerifyEmail";
 
 // Admin Pages (src/pages/admin/)
 // Sidebar (src/pages/admin/Admin_sidbar.jsx) is rendered here, once, for every admin page.
@@ -32,6 +33,7 @@ import AdminSidebar from "./pages/admin/Admin_sidbar";
    APP ROUTING
    Admin login:      example.com/V8/login
    Admin dashboard:  example.com/V8/dashboard
+   Email verify:     example.com/verify-email?token=...
 
    To add a new admin page:
      1) add its path in ADMIN_PATH
@@ -40,6 +42,8 @@ import AdminSidebar from "./pages/admin/Admin_sidbar";
 ========================================================= */
 
 const ADMIN_BASE = "/V8";
+
+const VERIFY_PATH = "/verify-email";
 
 const AUTH_PATH = {
   login: "/login",
@@ -92,10 +96,13 @@ const isAuthPath = (path) =>
   path === "/register" ||
   path === "/forgot";
 
+const isVerifyPath = (path) => path === VERIFY_PATH;
+
 const pathToView = (path) => {
   if (path === "/login") return "login";
   if (path === "/register") return "register";
   if (path === "/forgot") return "forgot";
+  if (isVerifyPath(path)) return "verifyEmail";
 
   if (isAdminLoginPath(path)) return "adminLogin";
 
@@ -180,6 +187,7 @@ export default function App() {
   const [me, setMe] = useState(null);
 
   const [view, setView] = useState(() => {
+    if (isVerifyPath(cleanPath())) return "verifyEmail";
     if (FROM_MAIL) return "login";
     return TOKEN ? "boot" : pathToView(cleanPath());
   });
@@ -425,6 +433,9 @@ export default function App() {
   ===================================================== */
 
   useEffect(() => {
+    // The email verification page works without a session
+    if (isVerifyPath(cleanPath())) return;
+
     if (FROM_MAIL) {
       if (TOKEN) setToken("");
       return;
@@ -593,6 +604,12 @@ export default function App() {
           <div className="cx-pg" />
         )}
 
+        {view === "verifyEmail" && (
+          <div style={{ width: "100%" }}>
+            <VerifyEmail />
+          </div>
+        )}
+
         {view === "login" && (
           <Login
             onLogin={onLogin}
@@ -695,7 +712,7 @@ export default function App() {
 const CSS = `
 .cx{min-height:100vh;background:#e0e1ea;color:#111;font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;overflow-x:hidden}
 .cx *{box-sizing:border-box}
-/* চাপ ধরলে Copy / Select all / Web search / Share মেনু আসবে না; ইনপুটে টাইপ ও পেস্ট ঠিক থাকবে */
+/* Long-press will not show Copy / Select all / Web search / Share menu; typing and pasting in inputs still work */
 .cx,.cx *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .cx input,.cx textarea,.cx [contenteditable="true"],.cx .sel,.cx .sel *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .cx img,.cx svg{-webkit-user-drag:none;user-drag:none}
