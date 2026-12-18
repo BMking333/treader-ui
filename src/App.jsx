@@ -25,6 +25,7 @@ import Admin_Withdrew from "./pages/admin/Admin_Withdrew";
 import AdminOptions from "./pages/admin/AdminOptions";
 import Admin_Kyclist from "./pages/admin/Admin_kyclist";
 import Admin_Userlist from "./pages/admin/Admin_Userlist";
+import Admin_Loan from "./pages/admin/admin_loan";
 import AdminSidebar from "./pages/admin/Admin_sidbar";
 
 /* =========================================================
@@ -55,6 +56,7 @@ const ADMIN_PATH = {
   adminWithdrawals: ADMIN_BASE + "/withdrawals",
   adminPaymentMethods: ADMIN_BASE + "/payment-methods",
   adminOptions: ADMIN_BASE + "/options",
+  adminLoans: ADMIN_BASE + "/loans",
 };
 
 // view key -> page component (all receive me, go, logout)
@@ -66,6 +68,7 @@ const ADMIN_VIEWS = {
   adminWithdrawals: Admin_Withdrew,
   adminPaymentMethods: Admin_PaymentMethod,
   adminOptions: AdminOptions,
+  adminLoans: Admin_Loan,
 };
 
 // current path, lowercased (so /V8/login and /v8/login both match)
@@ -540,9 +543,10 @@ export default function App() {
     let alive = true;
 
     const loadBadges = async () => {
-      const [dep, wc] = await Promise.allSettled([
+      const [dep, wc, ln] = await Promise.allSettled([
         api("/admin/deposits"),
         api("/admin/withdraws/counts"),
+        api("/admin/loans?status=applying"),
       ]);
       if (!alive) return;
 
@@ -556,6 +560,9 @@ export default function App() {
       if (wc.status === "fulfilled") {
         const c = wc.value?.data ?? wc.value ?? {};
         next.adminWithdrawals = Number(c.pending || 0);
+      }
+      if (ln.status === "fulfilled") {
+        next.adminLoans = rowsOf(ln.value).length;
       }
 
       setBadges((old) => ({ ...old, ...next }));
