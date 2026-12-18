@@ -28,9 +28,15 @@ const FALLBACK = {
   wdOk: "Withdraw request submitted",
   eNumber: "Enter a valid account number",
   eBank: "Enter bank name",
+  eName: "Enter account holder name",
+  eBranch: "Enter branch name",
+  eRouting: "Enter a valid routing number",
   rateNotSet: "BDT withdraw is unavailable right now",
   paymentNumberRequired: "Enter a valid account number",
   bankNameRequired: "Enter bank name",
+  accountNameRequired: "Enter account holder name",
+  branchRequired: "Enter branch name",
+  routingRequired: "Enter a valid routing number",
   badPaymentMethod: "Invalid payment method",
   badNetwork: "Invalid network",
   badCoin: "Invalid coin",
@@ -161,9 +167,10 @@ export default function Withdraw({ W, go }) {
   const [net, setNet] = useState("TRC20");
   const [addr, setAddr] = useState("");
 
-  // bdt (account type sob somoy "personal", holder name nei)
+  // bdt
   const [bm, setBm] = useState("bkash");
   const [accNo, setAccNo] = useState("");
+  const [accName, setAccName] = useState(""); // shudhu Bank e lagbe
   const [bankName, setBankName] = useState("");
   const [branch, setBranch] = useState("");
   const [routing, setRouting] = useState("");
@@ -240,23 +247,41 @@ export default function Withdraw({ W, go }) {
     } else {
       if (!local) return flash("rateNotSet");
       const no = accNo.trim();
+
       if (isBank) {
+        // Bank: sob detail bodhyotamulok
+        if (!accName.trim()) return flash("eName");
         if (!bankName.trim()) return flash("eBank");
+        if (!branch.trim()) return flash("eBranch");
+        if (!/^\d{5,20}$/.test(routing.trim())) return flash("eRouting");
         if (!/^\d{5,30}$/.test(no)) return flash("eNumber");
-      } else if (!/^01\d{9}$/.test(no)) {
-        return flash("eNumber");
+
+        body = {
+          method_type: "bank",
+          coin: "USDT",
+          amount: a,
+          account_number: no,
+          account_name: accName.trim(),
+          account_type: null,
+          bank_name: bankName.trim(),
+          branch: branch.trim(),
+          routing_number: routing.trim(),
+        };
+      } else {
+        if (!/^01\d{9}$/.test(no)) return flash("eNumber");
+
+        body = {
+          method_type: bm,
+          coin: "USDT",
+          amount: a,
+          account_number: no,
+          account_name: null,
+          account_type: "personal",
+          bank_name: null,
+          branch: null,
+          routing_number: null,
+        };
       }
-      body = {
-        method_type: bm,
-        coin: "USDT",
-        amount: a,
-        account_number: no,
-        account_name: null,
-        account_type: isBank ? null : "personal",
-        bank_name: isBank ? bankName.trim() : null,
-        branch: isBank ? branch.trim() || null : null,
-        routing_number: isBank ? routing.trim() || null : null,
-      };
     }
 
     if (!(a > 0)) return flash("eAmt");
@@ -268,7 +293,7 @@ export default function Withdraw({ W, go }) {
     try {
       await api("/withdraw", { method: "POST", body });
       await W.reload();
-      setAmt(""); setAddr(""); setAccNo("");
+      setAmt(""); setAddr(""); setAccNo(""); setAccName("");
       setBankName(""); setBranch(""); setRouting("");
       flash("wdOk", true);
     } catch (e) {
@@ -328,12 +353,14 @@ export default function Withdraw({ W, go }) {
 
               {isBank && (
                 <>
+                  <h4>{L("wdAccName", "Account holder name")}</h4>
+                  {input(accName, setAccName, L("wdAccName", "Account holder name"))}
                   <h4>{L("wdBankName", "Bank name")}</h4>
                   {input(bankName, setBankName, L("wdBankName", "Bank name"))}
-                  <h4>{L("wdBranch", "Branch (optional)")}</h4>
-                  {input(branch, setBranch, L("wdBranch", "Branch (optional)"))}
-                  <h4>{L("wdRouting", "Routing number (optional)")}</h4>
-                  {input(routing, setRouting, L("wdRouting", "Routing number (optional)"), { inputMode: "numeric" })}
+                  <h4>{L("wdBranchName", "Branch name")}</h4>
+                  {input(branch, setBranch, L("wdBranchName", "Branch name"))}
+                  <h4>{L("wdRoutingNo", "Routing number")}</h4>
+                  {input(routing, setRouting, L("wdRoutingNo", "Routing number"), { inputMode: "numeric" })}
                 </>
               )}
 
